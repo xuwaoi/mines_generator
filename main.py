@@ -9,8 +9,18 @@ from reportlab.platypus import Image
 
 # LOAD DATA
 
-df = pd.read_csv(r'C:\Users\Xuwa\Downloads\Data.csv')
-df['Date'] = pd.to_datetime(df['Date'], format='%d.%m.%Y')
+df = pd.read_csv(
+    'https://docs.google.com/spreadsheets/d/1v3ses7ayvV0un5Qu5bAUYmVjn7EZ9hdGFti8DwGopXg/export?format=csv&gid=0',
+    skiprows=7,
+    usecols=['Date', 'Mine_1', 'Mine_2', 'Mine_3']
+)
+for col in ['Mine_1', 'Mine_2', 'Mine_3']:
+    df[col] = (
+        df[col]
+        .astype(str)
+        .str.replace(',', '.')
+    )
+    df[col] = pd.to_numeric(df[col], errors='coerce')
 df = df.sort_values('Date')
 
 df['Total'] = df[['Mine_1', 'Mine_2', 'Mine_3']].sum(axis=1)
