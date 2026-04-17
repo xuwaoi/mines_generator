@@ -17,6 +17,7 @@ df = pd.read_csv(
     skiprows=7,
     usecols=['Date', 'Mine_1', 'Mine_2', 'Mine_3']
 )
+df['Date'] = pd.to_datetime(df['Date'], format='%d.%m.%Y')
 for col in ['Mine_1', 'Mine_2', 'Mine_3']:
     df[col] = (
         df[col]
@@ -24,6 +25,7 @@ for col in ['Mine_1', 'Mine_2', 'Mine_3']:
         .str.replace(',', '.')
     )
     df[col] = pd.to_numeric(df[col], errors='coerce')
+
 df = df.sort_values('Date')
 
 df['Total'] = df[['Mine_1', 'Mine_2', 'Mine_3']].sum(axis=1)
