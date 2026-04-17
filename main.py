@@ -5,12 +5,15 @@ import plotly.express as px
 from reportlab.platypus import SimpleDocTemplate, Paragraph
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Image
-
+import time
+import matplotlib.pyplot as plt
+from io import BytesIO
 
 # LOAD DATA
 
+url = f'https://docs.google.com/spreadsheets/d/1v3ses7ayvV0un5Qu5bAUYmVjn7EZ9hdGFti8DwGopXg/export?format=csv&gid=0&t={int(time.time())}'
 df = pd.read_csv(
-    'https://docs.google.com/spreadsheets/d/1v3ses7ayvV0un5Qu5bAUYmVjn7EZ9hdGFti8DwGopXg/export?format=csv&gid=0',
+    url,
     skiprows=7,
     usecols=['Date', 'Mine_1', 'Mine_2', 'Mine_3']
 )
@@ -130,7 +133,9 @@ st.plotly_chart(fig)
 # PDF REPORT
 
 def generate_pdf():
-    doc = SimpleDocTemplate('report.pdf')
+    buffer = BytesIO()
+
+    doc = SimpleDocTemplate(buffer)
     styles = getSampleStyleSheet()
 
     content = []
@@ -140,8 +145,10 @@ def generate_pdf():
     content.append(Paragraph(f'Median: {round(median,2)}', styles['Normal']))
     content.append(Paragraph(f'IQR: {round(iqr,2)}', styles['Normal']))
     content.append(Paragraph('Anomalies:', styles['Heading2']))
+
     if anomalies.empty:
         content.append(Paragraph('No anomalies detected', styles['Normal']))
+
     for _, row in anomalies.iterrows():
         content.append(Paragraph(
             f'Date: {row["Date"].strftime("%d.%m.%Y")}', styles['Normal']
@@ -154,10 +161,26 @@ def generate_pdf():
         ))
         content.append(Paragraph('----------------', styles['Normal']))
 
-    fig.write_image('chart.png')
+    plt.figure()
+    plt.plot(df['Date'], df[mine])
+    plt.scatter(anomalies['Date'], anomalies[mine])
+    plt.xticks(rotation=45)
+
+    plt.savefig('chart.png', bbox_inches='tight')
+    plt.close()
+
     content.append(Image('chart.png'))
+
     doc.build(content)
 
-if st.button('Generate PDF'):
-    generate_pdf()
-    st.success('PDF created')
+    buffer.seek(0)
+    return buffer
+
+pdf_file = generate_pdf()
+
+st.download_button(
+    label='Download PDF',
+    data=pdf_file,
+    file_name='report.pdf',
+    mime='application/pdf'
+)
